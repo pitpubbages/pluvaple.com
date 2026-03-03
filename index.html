@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shrej Tooltip</title>
+    <style>
+        body {
+            background-color: #333;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            flex-direction: column;
+        }
+
+        .target {
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            font-weight: bold;
+            max-width: 300px;
+            height: auto;
+            object-fit: contain;
+        }
+
+        #pluvhappy {
+            display: none;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            font-weight: bold;
+            max-width: 300px;
+            height: auto;
+            object-fit: contain;
+            animation: fadeIn 0.5s ease-out;
+        }
+        .info {
+            padding: 3px;
+            position: fixed;
+            display: none;
+            margin-left: 27px;
+            margin-top: 3px;
+            flex-direction: column;
+            width: fit-content;
+            background: #111;
+            border: solid 1px #222;
+            outline: solid 1px #000;
+            color: #fff;
+            font-size: 12px;
+            letter-spacing: .3px;
+            font-family: Arial, sans-serif;
+            pointer-events: none;
+            user-select: none;
+            z-index: 9999;
+        }
+
+        .info span {
+            display: flex;
+            flex-direction: row;
+            opacity: .6;
+            font-size: 11px;
+            border-top: solid 1px #333;
+            margin-top: 4px;
+        }
+        
+        #pluvhappy {
+            display: none;
+            margin-top: 20px;
+            max-width: 200px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+
+    <!-- Updated target with data-infob attribute -->
+    <!-- Format: Label;Info;Duration -->
+    <img class="target" src="shrej.png" alt="Hover over shrej" data-infob="shrej;he shits??;2000" />
+    
+    <img id="pluvhappy" src="pluvhappy.png" alt="Pluv Happy" data-infob="PLUVV;he is happy you click button" />
+
+    <script>
+        // Audio elements
+        const hoverAudio = new Audio('ui-11.opus');
+        const successAudio = new Audio('yay.opus');
+        hoverAudio.loop = false;
+        successAudio.loop = false;
+
+        // Tooltip logic adapted from user snippet
+        document.querySelectorAll("[data-infob]").forEach(el => {
+            // Create tooltip element
+            let tooltip = document.createElement("div");
+            tooltip.className = "info";
+            
+            let [label, info, durationStr] = el.dataset.infob.split(";");
+            let duration = parseInt(durationStr);
+            let hasDuration = duration && !isNaN(duration);
+
+            // Create dot if duration exists
+            let dotHtml = hasDuration ? '<div class="tdot" style="background:#000;border-radius:50%;width:12px;height:12px;margin-right:3px;margin-top:1px"></div>' : "";
+            
+            tooltip.innerHTML = `${label}<span>${dotHtml}${info||""}</span>`;
+            document.body.appendChild(tooltip);
+
+            let animFrame, startTime, timeoutId, onCompleteCallback;
+            let dot = tooltip.querySelector(".tdot");
+
+            // Update tooltip position
+            const updatePos = (e) => {
+                tooltip.style.left = e.clientX + "px";
+                tooltip.style.top = e.clientY + "px";
+            };
+
+            el.onmouseenter = (e) => {
+                updatePos(e);
+                hoverAudio.currentTime = 0;
+                hoverAudio.play().catch(err => console.log("Audio play failed:", err));
+                tooltip.style.display = "flex";
+            };
+
+            el.onmouseleave = () => {
+                tooltip.style.display = "none";
+                cancelAnimationFrame(animFrame);
+                clearTimeout(timeoutId);
+                if (dot) dot.style.background = "#000";
+            };
+
+            el.onmousemove = updatePos;
+
+            el.onmousedown = () => {
+                if (hasDuration) {
+                    let dotEl = tooltip.querySelector(".tdot");
+                    
+                    function animate() {
+                        let elapsed = Date.now() - startTime;
+                        let progress = 100 * Math.min(elapsed / duration, 1);
+                        
+                        if (dotEl) {
+                            dotEl.style.background = `linear-gradient(to top, #fff ${progress}%, #000 ${progress}%)`;
+                        }
+
+                        if (elapsed < duration) {
+                            animFrame = requestAnimationFrame(animate);
+                        } else {
+                            if (onCompleteCallback) onCompleteCallback();
+                        }
+                    }
+                    
+                    startTime = Date.now();
+                    animate();
+                }
+            };
+
+            el.onmouseup = () => {
+                cancelAnimationFrame(animFrame);
+                clearTimeout(timeoutId);
+                if (dot) dot.style.background = "#000";
+            };
+
+            // Allow setting the callback externally
+            Object.defineProperty(el, "timer_full", {
+                set(cb) { onCompleteCallback = cb; }
+            });
+        });
+
+        // Set the callback for our specific target
+        const target = document.querySelector('.target');
+        target.timer_full = () => {
+            successAudio.currentTime = 0;
+            successAudio.play().catch(e => console.log("Success audio failed:", e));
+            
+            const pluvHappy = document.getElementById('pluvhappy');
+            
+            // Replace shrej
+            target.style.display = 'none';
+            pluvHappy.style.display = 'block';
+
+            // Fire confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 }
+            });
+        };
+    </script>
+</body>
+</html>
